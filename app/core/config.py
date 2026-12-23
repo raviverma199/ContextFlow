@@ -1,1 +1,37 @@
-"""Application configuration loaded from environment variables (Pydantic Settings)."""
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    # App
+    app_name: str = "ContextFlow"
+    app_env: str = "development"
+    debug: bool = True
+
+    # Database (PostgreSQL + pgvector)
+    database_url: str
+
+    # Chunking & Retrieval defaults
+    chunk_size: int = 800
+    chunk_overlap: int = 150
+    top_k: int = 5
+
+    # Storage
+    upload_dir: str = "data/uploads"
+    max_upload_size_mb: int = 20
+
+    # Read from .env and ignore extra keys we haven't wired up yet (like LLM/JWT keys)
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
+
+
+settings = get_settings()

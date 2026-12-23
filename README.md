@@ -17,21 +17,15 @@ An intelligent knowledge assistant that lets users upload and manage documents, 
 - **Configurable & Modular Pipeline** — Easily swap chunk sizes, `TOP_K`, embedding models, and LLM providers via `.env`.
 - **Clean REST API + Health Check** — Interactive Swagger docs (`/docs`) and database health monitoring (`/health`).
 
-### Future Scope (Next-Level RAG Features)
-Once the core v1 is solid, here are the advanced features planned to take ContextFlow to a top-tier level:
+### Future Scope (Top 6 High-Impact Upgrades)
+Once the core v1 is solid, these 6 upgrades are planned to make ContextFlow genuinely stand out to both users and engineering teams:
 
-- **Hybrid Search + Cross-Encoder Reranking** — Combine semantic vector search (`pgvector`) with keyword search (BM25 / Postgres full-text search) using Reciprocal Rank Fusion (RRF), then rerank top candidates for sharp precision.
-- **Query Rewriting & HyDE** — Automatically rewrite vague follow-up questions and generate hypothetical answers to retrieve far better context.
-- **Agentic / Multi-Step RAG** — Break complex questions into sub-questions, retrieve from multiple documents, synthesize across sources, and reason step by step.
-- **Self-Correcting RAG & Hallucination Guardrails** — Verify whether retrieved chunks actually support the generated answer; re-query or clearly abstain when evidence is weak.
-- **Multimodal RAG (Tables, Charts, Images & Audio)** — Parse complex PDFs with layout awareness, extract tables cleanly, understand diagrams/images via vision models, and transcribe audio/video meetings.
-- **GraphRAG (Knowledge Graph Memory)** — Extract entities and relationships across documents so ContextFlow can answer big-picture questions (*"How does Project A relate to Decision B?"*).
-- **Exact Passage Highlighting & Inline Citations** — Clickable citations linked straight to the exact highlighted sentence/page inside the source document.
-- **Real-Time Streaming & Semantic Caching** — Token-by-token streaming responses plus semantic cache so repeated/similar questions answer instantly and cheaply.
-- **Live Data Connectors & Auto-Sync** — Sync knowledge automatically from Google Drive, Notion, Confluence, Slack, GitHub, and web URLs with incremental re-indexing.
-- **Async Background Ingestion** — Process huge files and bulk uploads asynchronously using a worker queue (Redis + Celery/ARQ) with live ingestion status updates.
-- **Automated RAG Evaluation Dashboard** — Continuously score retrieval recall, faithfulness, answer relevance, latency, and token cost (RAGAS-style eval suite).
-- **Team Workspaces & Role-Based Permissions (RBAC)** — Upgrade from per-user isolation to shared team workspaces with admin/editor/viewer roles and document-level sharing.
+1. **Clickable Citations with Exact Highlighting** — Answers include clickable markers (e.g., `[1]`). Clicking `[1]` opens the source document, jumps straight to the exact page, and highlights the exact sentence used to generate the answer (powered by storing `document_id`, `page_number`, and `quote`/offsets with each chunk).
+2. **Automated RAG Eval Dashboard + "X-Ray" Debug Mode** — Inspect *why* an answer was generated (exact retrieved chunks, similarity scores, and latency breakdown: `embed | search | llm`) plus an eval suite tracking Recall@K, faithfulness, answer relevance, and cost per query.
+3. **Hybrid Search (`pgvector` + BM25) + Cross-Encoder Reranking** — Combine semantic vector search with PostgreSQL full-text search (`tsvector`) using Reciprocal Rank Fusion (RRF), then rerank top candidates so exact IDs, acronyms, and names never get missed — all inside one Postgres database.
+4. **Self-Correcting RAG & Hallucination Guardrails** — Verify whether retrieved chunks actually support the answer; if confidence is weak, automatically rewrite the query and retry once — or clearly abstain instead of guessing.
+5. **Async Background Ingestion + Smart Deduplication** — Return `202 Accepted` immediately on large uploads and process files in a background worker (Redis + ARQ/Celery) with live progress updates (`Parsing → Chunking → Embedding → Ready`), plus SHA-256 hashing to avoid re-embedding duplicate files.
+6. **Streaming Responses, Semantic Caching & Cost Tracking** — Token-by-token streaming answers, semantic caching for repeated/similar questions, and per-user token/cost tracking for scalable SaaS operation.
 
 ---
 
@@ -157,7 +151,7 @@ ContextFlow/
 4. **Parsing & Chunking** — Build `parser.py` and `chunker.py` with unit tests in `test_chunker.py`.
 5. **Embeddings & Ingestion** — Connect an embedding provider in `embeddings.py`, wire up `ingestion.py`, and build user-scoped `/documents` endpoints (20 MB limit).
 6. **Retrieval, RAG Chat & History** — Build `retriever.py` (always filtered by `user_id`), `rag_prompt.py`, `llm.py`, `rag.py`, and `/chat` endpoints with source citations and saved chat history.
-7. **Scale & Next-Level Upgrades** — Containerize the FastAPI app with a `Dockerfile`, then roll out hybrid search, reranking, streaming, query rewriting, multimodal parsing, GraphRAG, async workers, connectors, team RBAC, and automated evals.
+7. **Scale & Next-Level Upgrades** — Containerize the FastAPI app with a `Dockerfile`, then roll out the 6 upgrades above (clickable highlighted citations, X-Ray/eval dashboard, hybrid search + reranking, self-correcting RAG, async ingestion + dedup, and streaming/caching/cost tracking).
 
 ---
 
