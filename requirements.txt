@@ -1,0 +1,7 @@
+# We will add dependencies step by step as we build each part:
+# - Core API: fastapi, uvicorn[standard], pydantic-settings, python-multipart
+# - Auth: pyjwt, pwdlib[argon2]
+# - Database: sqlalchemy, psycopg[binary], pgvector, alembic
+# - Document parsing: pypdf, python-docx (added when building parser.py)
+# - LLM / Embeddings: added when choosing your provider (OpenAI / Gemini / local)
+# - Testing: pytest, httpx
