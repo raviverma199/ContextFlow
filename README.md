@@ -2,8 +2,6 @@
 
 An intelligent knowledge assistant that lets users upload and manage documents, ask questions in natural language, keep full chat history, and receive accurate, context-aware answers with verifiable source citations. Makes searching, understanding, and retrieving information from large collections of documents faster and easier.
 
-> **Project Status:** Structure & roadmap complete — building step by step from a clean, moderate-level foundation toward a scalable, production-grade RAG platform.
-
 ---
 
 ## Features
