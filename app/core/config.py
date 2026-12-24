@@ -11,6 +11,7 @@ class Settings(BaseSettings):
 
     # Database (PostgreSQL + pgvector)
     database_url: str
+    embedding_dimension: int = 1536
 
     # Chunking & Retrieval defaults
     chunk_size: int = 800
