@@ -3,13 +3,17 @@ fastapi
 uvicorn[standard]
 pydantic-settings
 
+# Auth
+pyjwt
+pwdlib[argon2]
+email-validator
+
 # Database (PostgreSQL + pgvector)
 sqlalchemy
 psycopg[binary]
 pgvector
 
 # Added in upcoming steps:
-# - Auth: pyjwt, pwdlib[argon2]
 # - Migrations: alembic
 # - Uploads & parsing: python-multipart, pypdf, python-docx
 # - LLM / Embeddings: openai or google-genai or ollama

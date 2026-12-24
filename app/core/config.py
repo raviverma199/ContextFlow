@@ -13,6 +13,11 @@ class Settings(BaseSettings):
     database_url: str
     embedding_dimension: int = 1536
 
+    # Auth (JWT)
+    jwt_secret_key: str
+    jwt_algorithm: str = "HS256"
+    access_token_expire_minutes: int = 60
+
     # Chunking & Retrieval defaults
     chunk_size: int = 800
     chunk_overlap: int = 150
