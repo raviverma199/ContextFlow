@@ -13,6 +13,15 @@ class Settings(BaseSettings):
     database_url: str
     embedding_dimension: int = 1536
 
+    # LLM & Embeddings (openai | gemini | ollama)
+    embedding_provider: str = ""
+    embedding_model: str = ""
+    llm_provider: str = ""
+    llm_model: str = ""
+    openai_api_key: str = ""
+    gemini_api_key: str = ""
+    ollama_base_url: str = "http://localhost:11434"
+
     # Auth (JWT)
     jwt_secret_key: str
     jwt_algorithm: str = "HS256"
