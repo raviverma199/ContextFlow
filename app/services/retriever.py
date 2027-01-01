@@ -14,6 +14,9 @@ class RetrievedChunk:
     document_id: uuid.UUID
     filename: str
     page_number: int | None
+    chunk_index: int
+    char_start: int | None
+    char_end: int | None
     content: str
     score: float
 
@@ -34,6 +37,9 @@ def retrieve_chunks(
             DocumentChunk.document_id,
             Document.filename,
             DocumentChunk.page_number,
+            DocumentChunk.chunk_index,
+            DocumentChunk.char_start,
+            DocumentChunk.char_end,
             DocumentChunk.content,
             distance,
         )
@@ -61,6 +67,9 @@ def retrieve_chunks(
                 document_id=row.document_id,
                 filename=row.filename,
                 page_number=row.page_number,
+                chunk_index=row.chunk_index,
+                char_start=row.char_start,
+                char_end=row.char_end,
                 content=row.content,
                 score=similarity,
             )

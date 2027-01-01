@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.db.models import Conversation, Message
 from app.prompts.rag_prompt import SYSTEM_PROMPT, build_user_prompt
+from app.services.citations import build_citations
 from app.services.embeddings import embed_query
 from app.services.llm import generate_answer
 from app.services.retriever import retrieve_chunks
@@ -14,6 +15,7 @@ from app.services.retriever import retrieve_chunks
 @dataclass
 class RAGResult:
     conversation_id: uuid.UUID
+    message_id: uuid.UUID
     answer: str
     citations: list[dict]
 
@@ -90,27 +92,14 @@ def answer_question(
         answer = "I could not find any relevant information in your uploaded documents."
         citations: list[dict] = []
     else:
-        citations = [
-            {
-                "label": index,
-                "document_id": str(chunk.document_id),
-                "chunk_id": str(chunk.chunk_id),
-                "filename": chunk.filename,
-                "page_number": chunk.page_number,
-                "quote": chunk.content,
-                "score": chunk.score,
-            }
-            for index, chunk in enumerate(chunks, start=1)
-        ]
-
         context_items = [
             {
-                "label": item["label"],
-                "filename": item["filename"],
-                "page_number": item["page_number"],
-                "content": item["quote"],
+                "label": index,
+                "filename": chunk.filename,
+                "page_number": chunk.page_number,
+                "content": chunk.content,
             }
-            for item in citations
+            for index, chunk in enumerate(chunks, start=1)
         ]
         user_prompt = build_user_prompt(
             question=question,
@@ -118,6 +107,11 @@ def answer_question(
             chat_history=chat_history,
         )
         answer = generate_answer(SYSTEM_PROMPT, user_prompt)
+        citations = build_citations(
+            chunks=chunks,
+            question_text=question,
+            answer_text=answer,
+        )
 
     assistant_message = Message(
         conversation_id=conversation.id,
@@ -128,9 +122,22 @@ def answer_question(
     )
     db.add(assistant_message)
     db.commit()
+    db.refresh(assistant_message)
+
+    if citations:
+        enriched = []
+        for item in citations:
+            separator = "&" if "?" in item["citation_url"] else "?"
+            updated = dict(item)
+            updated["citation_url"] = f"{item['citation_url']}{separator}message_id={assistant_message.id}"
+            enriched.append(updated)
+        assistant_message.citations = enriched
+        citations = enriched
+        db.commit()
 
     return RAGResult(
         conversation_id=conversation.id,
+        message_id=assistant_message.id,
         answer=answer,
         citations=citations,
     )

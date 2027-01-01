@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ContextFlow — Clickable Citations Viewer</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --panel-2: #1e293b;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.16);
+      --chunk-bg: rgba(250, 204, 21, 0.12);
+      --highlight-bg: #fde047;
+      --highlight-text: #111827;
+      --danger: #f87171;
+      --success: #4ade80;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      height: 56px;
+      padding: 0 18px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      font-weight: 700;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    button, .btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--accent); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    input, textarea {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 13px;
+      outline: none;
+    }
+    input:focus, textarea:focus { border-color: var(--accent); }
+
+    .hidden { display: none !important; }
+
+    /* Auth screen */
+    #auth-screen {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 390px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .auth-tabs { display: flex; gap: 8px; }
+    .auth-tabs button { flex: 1; }
+    .auth-tabs .active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+    .error-text { color: var(--danger); font-size: 12px; min-height: 16px; }
+    .status-text { color: var(--muted); font-size: 12px; }
+
+    /* Main workspace */
+    #workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 260px 1fr 0px;
+      min-height: 0;
+      transition: grid-template-columns 0.2s ease;
+    }
+    #workspace.viewer-open {
+      grid-template-columns: 240px 1fr 44%;
+    }
+
+    aside, main, #viewer-pane {
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    aside {
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      padding: 12px;
+      gap: 12px;
+    }
+    .section-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin: 4px 0 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .upload-actions { display: flex; gap: 6px; }
+    .upload-actions button { flex: 1; font-size: 12px; padding: 6px 8px; }
+    .scroll-list {
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 36vh;
+    }
+    .list-item {
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+      font-size: 12px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      align-items: center;
+    }
+    .list-item:hover, .list-item.active { border-color: var(--accent); background: var(--accent-soft); }
+    .list-item-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* Chat pane */
+    main { background: var(--bg); }
+    #messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .msg {
+      max-width: 88%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      line-height: 1.55;
+      font-size: 14px;
+      white-space: pre-wrap;
+    }
+    .msg.user {
+      align-self: flex-end;
+      background: #1d4ed8;
+      color: #fff;
+    }
+    .msg.assistant {
+      align-self: flex-start;
+      background: var(--panel);
+      border: 1px solid var(--border);
+    }
+
+    .cite-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 22px;
+      height: 20px;
+      padding: 0 6px;
+      margin: 0 2px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      vertical-align: middle;
+    }
+    .cite-chip:hover { background: var(--accent); color: #0f172a; }
+
+    .source-list {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .source-card {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .source-card:hover { border-color: var(--accent); }
+    .source-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .badge {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      color: var(--muted);
+    }
+    .badge.used { background: rgba(74, 222, 128, 0.15); color: var(--success); }
+    .source-quote { color: var(--muted); font-size: 12px; }
+
+    #chat-form {
+      padding: 12px 16px;
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 8px;
+    }
+    #chat-input { flex: 1; resize: none; height: 42px; }
+
+    /* Right citation viewer pane */
+    #viewer-pane {
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+    }
+    .viewer-header {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .viewer-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .viewer-filename {
+      font-weight: 600;
+      font-size: 14px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .viewer-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .page-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    #viewer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px;
+      line-height: 1.75;
+      font-size: 14px;
+      white-space: pre-wrap;
+      background: #0b1120;
+    }
+    .chunk-range {
+      background: var(--chunk-bg);
+      border-left: 3px solid #eab308;
+      padding-left: 6px;
+      border-radius: 3px;
+    }
+    mark.exact-highlight {
+      background: var(--highlight-bg);
+      color: var(--highlight-text);
+      padding: 2px 3px;
+      border-radius: 4px;
+      font-weight: 600;
+      box-shadow: 0 0 0 2px rgba(253, 224, 71, 0.35);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span>ContextFlow</span>
+    </div>
+    <div id="header-user" class="hidden" style="display:flex;align-items:center;gap:10px;">
+      <span id="user-email" class="status-text"></span>
+      <button id="logout-btn">Logout</button>
+    </div>
+  </header>
+
+  <section id="auth-screen">
+    <div class="auth-card">
+      <h2 style="margin:0 0 4px;">Sign in to ContextFlow</h2>
+      <div class="status-text">Upload docs, ask questions, and click citations to jump to the exact highlighted sentence.</div>
+      <div class="auth-tabs">
+        <button id="tab-login" class="active" type="button">Login</button>
+        <button id="tab-register" type="button">Register</button>
+      </div>
+      <input id="auth-name" class="hidden" type="text" placeholder="Full name (optional)" />
+      <input id="auth-email" type="email" placeholder="Email" />
+      <input id="auth-password" type="password" placeholder="Password (min 8 chars)" />
+      <button id="auth-submit" class="btn-primary" type="button">Login</button>
+      <div id="auth-error" class="error-text"></div>
+    </div>
+  </section>
+
+  <section id="workspace" class="hidden">
+    <aside>
+      <div>
+        <div class="section-title">
+          <span>Documents</span>
+          <span id="doc-count">0</span>
+        </div>
+        <div class="upload-actions">
+          <button id="upload-file-btn" type="button">+ Files</button>
+          <button id="upload-folder-btn" type="button">+ Folder</button>
+        </div>
+        <input id="file-input" type="file" multiple class="hidden" />
+        <input id="folder-input" type="file" webkitdirectory multiple class="hidden" />
+        <div id="upload-status" class="status-text" style="margin-top:6px;"></div>
+        <div id="doc-list" class="scroll-list" style="margin-top:8px;"></div>
+      </div>
+
+      <div style="flex:1;min-height:0;display:flex;flex-direction:column;">
+        <div class="section-title">
+          <span>Chat History</span>
+          <button id="new-chat-btn" type="button" style="padding:3px 7px;font-size:11px;">+ New</button>
+        </div>
+        <div id="conv-list" class="scroll-list" style="flex:1;max-height:none;"></div>
+      </div>
+    </aside>
+
+    <main>
+      <div id="messages">
+        <div class="status-text">Upload documents on the left, then ask a question below. Click any [1] badge to open the exact source page with highlighted text.</div>
+      </div>
+      <form id="chat-form">
+        <textarea id="chat-input" placeholder="Ask a question about your documents..."></textarea>
+        <button id="send-btn" class="btn-primary" type="submit">Ask</button>
+      </form>
+    </main>
+
+    <section id="viewer-pane">
+      <div class="viewer-header">
+        <div class="viewer-top">
+          <div id="viewer-filename" class="viewer-filename">Source Viewer</div>
+          <button id="viewer-close" type="button">Close</button>
+        </div>
+        <div class="viewer-controls">
+          <button id="prev-page-btn" type="button">Prev</button>
+          <span id="page-indicator" class="page-pill">Page 1 / 1</span>
+          <button id="next-page-btn" type="button">Next</button>
+          <button id="open-file-btn" type="button">Open Original</button>
+        </div>
+      </div>
+      <div id="viewer-body"></div>
+    </section>
+  </section>
+
+  <script>
+    const state = {
+      token: localStorage.getItem("cf_token") || "",
+      user: null,
+      authMode: "login",
+      conversationId: null,
+      activeCitation: null,
+      viewerDoc: null,
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function escapeHtml(text) {
+      return String(text ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    async function apiFetch(url, options = {}) {
+      const headers = { ...(options.headers || {}) };
+      if (state.token) {
+        headers["Authorization"] = `Bearer ${state.token}`;
+      }
+      const res = await fetch(url, { ...options, headers });
+      if (res.status === 401 && url !== "/auth/login") {
+        logout();
+        throw new Error("Session expired. Please sign in again.");
+      }
+      return res;
+    }
+
+    function setAuthMode(mode) {
+      state.authMode = mode;
+      $("tab-login").classList.toggle("active", mode === "login");
+      $("tab-register").classList.toggle("active", mode === "register");
+      $("auth-name").classList.toggle("hidden", mode === "login");
+      $("auth-submit").textContent = mode === "login" ? "Login" : "Create Account";
+      $("auth-error").textContent = "";
+    }
+
+    async function handleAuthSubmit() {
+      const email = $("auth-email").value.trim();
+      const password = $("auth-password").value;
+      const fullName = $("auth-name").value.trim();
+      $("auth-error").textContent = "";
+
+      try {
+        if (state.authMode === "register") {
+          const regRes = await fetch("/auth/register", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, password, full_name: fullName || null }),
+          });
+          if (!regRes.ok) {
+            const err = await regRes.json().catch(() => ({}));
+            throw new Error(err.detail || "Registration failed");
+          }
+        }
+
+        const loginRes = await fetch("/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password }),
+        });
+        if (!loginRes.ok) {
+          const err = await loginRes.json().catch(() => ({}));
+          throw new Error(err.detail || "Login failed");
+        }
+
+        const data = await loginRes.json();
+        state.token = data.access_token;
+        state.user = data.user;
+        localStorage.setItem("cf_token", state.token);
+        showWorkspace();
+      } catch (err) {
+        $("auth-error").textContent = err.message;
+      }
+    }
+
+    function logout() {
+      state.token = "";
+      state.user = null;
+      state.conversationId = null;
+      localStorage.removeItem("cf_token");
+      $("workspace").classList.add("hidden");
+      $("header-user").classList.add("hidden");
+      $("auth-screen").classList.remove("hidden");
+      closeViewer();
+    }
+
+    async function showWorkspace() {
+      $("auth-screen").classList.add("hidden");
+      $("workspace").classList.remove("hidden");
+      $("header-user").classList.remove("hidden");
+      $("user-email").textContent = state.user ? state.user.email : "";
+      await Promise.all([loadDocuments(), loadConversations()]);
+    }
+
+    async function loadDocuments() {
+      const res = await apiFetch("/documents");
+      if (!res.ok) return;
+      const docs = await res.json();
+      $("doc-count").textContent = String(docs.length);
+      const list = $("doc-list");
+      list.innerHTML = "";
+      docs.forEach((doc) => {
+        const item = document.createElement("div");
+        item.className = "list-item";
+        item.innerHTML = `
+          <span class="list-item-name" title="${escapeHtml(doc.filename)}">${escapeHtml(doc.filename)}</span>
+          <span class="badge">${escapeHtml(doc.status)}</span>
+        `;
+        item.onclick = () => openPage(doc.id, 1);
+        list.appendChild(item);
+      });
+    }
+
+    async function uploadFiles(fileList) {
+      if (!fileList || !fileList.length) return;
+      const formData = new FormData();
+      for (const file of fileList) {
+        formData.append("files", file, file.webkitRelativePath || file.name);
+      }
+      $("upload-status").textContent = `Uploading ${fileList.length} file(s)...`;
+      try {
+        const res = await apiFetch("/documents/upload", { method: "POST", body: formData });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Upload failed");
+        $("upload-status").textContent = `Ready: ${data.succeeded_count} | Failed: ${data.failed_count}`;
+        await loadDocuments();
+      } catch (err) {
+        $("upload-status").textContent = err.message;
+      }
+    }
+
+    async function loadConversations() {
+      const res = await apiFetch("/chat/conversations");
+      if (!res.ok) return;
+      const convs = await res.json();
+      const list = $("conv-list");
+      list.innerHTML = "";
+      convs.forEach((conv) => {
+        const item = document.createElement("div");
+        item.className = "list-item" + (conv.id === state.conversationId ? " active" : "");
+        item.innerHTML = `<span class="list-item-name">${escapeHtml(conv.title)}</span>`;
+        item.onclick = () => openConversation(conv.id);
+        list.appendChild(item);
+      });
+    }
+
+    async function openConversation(conversationId) {
+      const res = await apiFetch(`/chat/conversations/${conversationId}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      state.conversationId = data.id;
+      const container = $("messages");
+      container.innerHTML = "";
+      data.messages.forEach((m) => renderMessage(m.role, m.content, m.citations || [], m.id));
+      await loadConversations();
+    }
+
+    function formatAnswerWithChips(text, citations, messageId) {
+      const byLabel = new Map();
+      (citations || []).forEach((c) => byLabel.set(Number(c.label), c));
+      const escaped = escapeHtml(text);
+      return escaped.replace(/\[(\d+(?:\s*,\s*\d+)*)\]/g, (full, nums) => {
+        return nums
+          .split(",")
+          .map((raw) => {
+            const label = Number(raw.trim());
+            const cite = byLabel.get(label);
+            if (!cite) return `[${escapeHtml(raw.trim())}]`;
+            const url = cite.citation_url || buildCitationUrl(cite, messageId);
+            return `<button type="button" class="cite-chip" data-cite-url="${escapeHtml(url)}" title="${escapeHtml(cite.filename)} p.${escapeHtml(cite.page_number ?? 1)}">[${label}]</button>`;
+          })
+          .join("");
+      });
+    }
+
+    function buildCitationUrl(cite, messageId) {
+      const params = new URLSearchParams({ chunk_id: cite.chunk_id });
+      if (cite.page_number != null) params.set("page", String(cite.page_number));
+      if (messageId) params.set("message_id", String(messageId));
+      return `/documents/${cite.document_id}/citation?${params.toString()}`;
+    }
+
+    function renderMessage(role, content, citations = [], messageId = null) {
+      const box = document.createElement("div");
+      box.className = `msg ${role}`;
+
+      if (role === "assistant") {
+        box.innerHTML = formatAnswerWithChips(content, citations, messageId);
+        if (citations.length) {
+          const sources = document.createElement("div");
+          sources.className = "source-list";
+          citations.forEach((c) => {
+            const url = c.citation_url || buildCitationUrl(c, messageId);
+            const snippet = (c.highlight_text || c.quote || "").slice(0, 140);
+            const card = document.createElement("div");
+            card.className = "source-card";
+            card.innerHTML = `
+              <div class="source-head">
+                <span>[${escapeHtml(c.label)}] ${escapeHtml(c.filename)} · p.${escapeHtml(c.page_number ?? 1)}</span>
+                <span class="badge ${c.used_in_answer ? "used" : ""}">${Math.round((c.score || 0) * 100)}% match</span>
+              </div>
+              <div class="source-quote">"${escapeHtml(snippet)}${snippet.length >= 140 ? "..." : ""}"</div>
+            `;
+            card.onclick = () => openCitation(url);
+            sources.appendChild(card);
+          });
+          box.appendChild(sources);
+        }
+
+        box.querySelectorAll(".cite-chip").forEach((chip) => {
+          chip.onclick = () => openCitation(chip.dataset.citeUrl);
+        });
+      } else {
+        box.textContent = content;
+      }
+
+      $("messages").appendChild(box);
+      $("messages").scrollTop = $("messages").scrollHeight;
+    }
+
+    async function handleSendQuestion(event) {
+      event.preventDefault();
+      const question = $("chat-input").value.trim();
+      if (!question) return;
+      $("chat-input").value = "";
+      $("send-btn").disabled = true;
+
+      renderMessage("user", question);
+      try {
+        const res = await apiFetch("/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            question,
+            conversation_id: state.conversationId,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Chat request failed");
+        state.conversationId = data.conversation_id;
+        renderMessage("assistant", data.answer, data.citations || [], data.message_id);
+        await loadConversations();
+      } catch (err) {
+        renderMessage("assistant", `Error: ${err.message}`, []);
+      } finally {
+        $("send-btn").disabled = false;
+      }
+    }
+
+    function renderHighlightedPage(pageText, chunkStart, chunkEnd, hlStart, hlEnd) {
+      const safeStart = Math.max(0, Math.min(chunkStart ?? 0, pageText.length));
+      const safeEnd = Math.max(safeStart, Math.min(chunkEnd ?? 0, pageText.length));
+      const hStart = Math.max(safeStart, Math.min(hlStart ?? safeStart, safeEnd));
+      const hEnd = Math.max(hStart, Math.min(hlEnd ?? hStart, safeEnd));
+
+      if (hEnd <= hStart) {
+        return escapeHtml(pageText);
+      }
+
+      const beforeChunk = escapeHtml(pageText.slice(0, safeStart));
+      const chunkBefore = escapeHtml(pageText.slice(safeStart, hStart));
+      const exact = escapeHtml(pageText.slice(hStart, hEnd));
+      const chunkAfter = escapeHtml(pageText.slice(hEnd, safeEnd));
+      const afterChunk = escapeHtml(pageText.slice(safeEnd));
+
+      return (
+        `${beforeChunk}` +
+        `<span class="chunk-range">${chunkBefore}<mark class="exact-highlight" id="active-highlight">${exact}</mark>${chunkAfter}</span>` +
+        `${afterChunk}`
+      );
+    }
+
+    function updateViewerChrome(data) {
+      state.viewerDoc = data;
+      $("workspace").classList.add("viewer-open");
+      $("viewer-filename").textContent = data.filename;
+      $("page-indicator").textContent = `Page ${data.page_number} / ${data.total_pages}`;
+      $("prev-page-btn").disabled = data.prev_page == null;
+      $("next-page-btn").disabled = data.next_page == null;
+    }
+
+    async function openCitation(citationUrl) {
+      const res = await apiFetch(citationUrl);
+      if (!res.ok) return;
+      const data = await res.json();
+      updateViewerChrome(data);
+      $("viewer-body").innerHTML = renderHighlightedPage(
+        data.page_text,
+        data.chunk_start,
+        data.chunk_end,
+        data.highlight_start,
+        data.highlight_end
+      );
+      const mark = $("active-highlight");
+      if (mark) {
+        mark.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    }
+
+    async function openPage(documentId, pageNumber) {
+      const res = await apiFetch(`/documents/${documentId}/pages/${pageNumber}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      updateViewerChrome(data);
+      $("viewer-body").textContent = data.page_text || "(No text indexed on this page.)";
+      $("viewer-body").scrollTop = 0;
+    }
+
+    async function openOriginalFile() {
+      if (!state.viewerDoc || !state.viewerDoc.file_url) return;
+      const res = await apiFetch(state.viewerDoc.file_url);
+      if (!res.ok) return;
+      const blob = await res.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      window.open(blobUrl, "_blank", "noopener");
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+    }
+
+    function closeViewer() {
+      $("workspace").classList.remove("viewer-open");
+      state.viewerDoc = null;
+    }
+
+    $("tab-login").onclick = () => setAuthMode("login");
+    $("tab-register").onclick = () => setAuthMode("register");
+    $("auth-submit").onclick = handleAuthSubmit;
+    $("logout-btn").onclick = logout;
+    $("upload-file-btn").onclick = () => $("file-input").click();
+    $("upload-folder-btn").onclick = () => $("folder-input").click();
+    $("file-input").onchange = (e) => { uploadFiles(e.target.files); e.target.value = ""; };
+    $("folder-input").onchange = (e) => { uploadFiles(e.target.files); e.target.value = ""; };
+    $("new-chat-btn").onclick = () => {
+      state.conversationId = null;
+      $("messages").innerHTML = `<div class="status-text">New chat started. Ask a question about your documents.</div>`;
+      loadConversations();
+    };
+    $("chat-form").onsubmit = handleSendQuestion;
+    $("viewer-close").onclick = closeViewer;
+    $("prev-page-btn").onclick = () => {
+      if (state.viewerDoc && state.viewerDoc.prev_page != null) {
+        openPage(state.viewerDoc.document_id, state.viewerDoc.prev_page);
+      }
+    };
+    $("next-page-btn").onclick = () => {
+      if (state.viewerDoc && state.viewerDoc.next_page != null) {
+        openPage(state.viewerDoc.document_id, state.viewerDoc.next_page);
+      }
+    };
+    $("open-file-btn").onclick = openOriginalFile;
+
+    (async function init() {
+      if (!state.token) return;
+      try {
+        const res = await apiFetch("/auth/me");
+        if (!res.ok) return;
+        state.user = await res.json();
+        await showWorkspace();
+      } catch {
+        logout();
+      }
+    })();
+  </script>
+</body>
+</html>

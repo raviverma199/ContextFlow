@@ -16,13 +16,23 @@ class CitationResponse(BaseModel):
     document_id: str
     chunk_id: str
     filename: str
-    page_number: int | None
+    page_number: int | None = None
+    chunk_index: int | None = None
+    char_start: int | None = None
+    char_end: int | None = None
+    highlight_text: str = ""
+    highlight_start: int | None = None
+    highlight_end: int | None = None
     quote: str
     score: float
+    used_in_answer: bool = True
+    citation_url: str = ""
+    file_url: str = ""
 
 
 class ChatResponse(BaseModel):
     conversation_id: uuid.UUID
+    message_id: uuid.UUID
     answer: str
     citations: list[CitationResponse]
 

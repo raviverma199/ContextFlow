@@ -55,6 +55,7 @@ def chat(
 
     return ChatResponse(
         conversation_id=result.conversation_id,
+        message_id=result.message_id,
         answer=result.answer,
         citations=[CitationResponse(**item) for item in result.citations],
     )
